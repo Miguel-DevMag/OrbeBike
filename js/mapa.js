@@ -143,6 +143,7 @@ export async function telaEstacao(id) {
     $("#estacao-endereco").textContent = estacao.endereco;
     $("#estacao-livres").textContent = estacao.bikes_livres;
     $("#estacao-vagas").textContent = estacao.vagas_livres;
+    $("#aviso-aluguel-ativo").hidden = !estado.aluguelAtivo; // explica por que não dá para alugar
 
     lista.replaceChildren();
     if (!bikes.length) {
@@ -153,9 +154,11 @@ export async function telaEstacao(id) {
       const sub = `${moeda(PRECO_MINUTO[b.tipo])}/min${b.tipo === "eletrica" && b.bateria != null ? ` · bateria ${b.bateria}%` : ""}`;
       const botao = criar("a", { classe: "botao botao-destaque", texto: "Alugar", atributos: { href: `#confirmar/${encodeURIComponent(b.codigo)}` } });
       if (estado.aluguelAtivo) {
+        // RN01: com aluguel ativo, o botão fica cinza e não pode ser usado
         botao.removeAttribute("href");
         botao.setAttribute("aria-disabled", "true");
-        botao.classList.add("carregando");
+        botao.className = "botao botao-bloqueado";
+        botao.textContent = "Indisponível";
         botao.title = "Você já tem um aluguel em andamento";
       }
       lista.append(criar("li", { classe: "item-cartao" }, [

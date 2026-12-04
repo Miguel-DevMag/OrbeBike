@@ -8,7 +8,7 @@
 //    cache, sempre direto da internet (segurança).
 // Ao mudar qualquer arquivo do app, aumente a VERSAO.
 // =========================================================
-const VERSAO = "orbebike-v4";
+const VERSAO = "orbebike-v5";
 const CACHE_MAPA = "orbebike-mapa-v2";
 
 const ARQUIVOS_DO_APP = [
