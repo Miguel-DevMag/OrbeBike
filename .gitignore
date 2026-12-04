@@ -1,0 +1,13 @@
+# Materiais de entrega (documentação, vídeo): ficam fora do código
+entregas/
+
+# Biblioteca antiga do mapa, não é mais usada
+vendor/leaflet/
+
+# Configuração local da Vercel (criada ao publicar)
+.vercel/
+
+# Arquivos do sistema e do editor
+Thumbs.db
+desktop.ini
+.vscode/
