@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="OrbeBike: alugue uma bike pelo celular, pedale e pague só pelos minutos que usar.">
+  <meta name="theme-color" content="#16A34A">
+  <title>OrbeBike — Aluguel de bikes</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="OrbeBike">
+
+  <!-- Estilos (tudo local: funciona offline) -->
+  <link rel="stylesheet" href="/vendor/maplibre/maplibre-gl.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <!-- Aviso de conexão -->
+  <div id="aviso-offline" class="aviso-offline" hidden>Você está offline. Algumas funções precisam de internet.</div>
+
+  <main id="app">
+
+    <!-- ================= TELA 1: BOAS-VINDAS ================= -->
+    <section class="tela tela-boas-vindas" data-tela="inicio">
+      <div class="boas-vindas-conteudo">
+        <img src="/icons/icon-192.png" alt="" class="logo-grande" width="96" height="96">
+        <h1 class="marca">OrbeBike</h1>
+        <p class="slogan">Pedale quando quiser,<br>pague só o que usar.</p>
+        <ul class="vantagens">
+          <li>Estações espalhadas pelo centro de São Paulo</li>
+          <li>Bikes comuns e elétricas</li>
+          <li>Pagamento por minuto, via Pix ou cartão</li>
+        </ul>
+      </div>
+      <div class="boas-vindas-acoes">
+        <div class="so-desktop">
+          <h2>Comece a pedalar</h2>
+          <p class="texto-secundario">Crie sua conta grátis ou entre para ver as estações e alugar uma bike.</p>
+        </div>
+        <a href="#cadastro" class="botao botao-destaque">Criar conta</a>
+        <a href="#login" class="botao botao-contorno">Já tenho conta</a>
+        <button type="button" id="botao-instalar" class="botao-link" hidden>Instalar o app no celular</button>
+      </div>
+    </section>
+
+    <!-- ================= TELA 2a: LOGIN ================= -->
+    <section class="tela tela-auth" data-tela="login">
+      <header class="topo"><a href="#inicio" class="voltar" aria-label="Voltar">‹</a><h2>Entrar</h2></header>
+      <form id="form-login" class="formulario" novalidate>
+        <label>E-mail
+          <input type="email" name="email" autocomplete="email" required>
+        </label>
+        <label>Senha
+          <input type="password" name="senha" autocomplete="current-password" required minlength="6">
+        </label>
+        <p class="erro" role="alert"></p>
+        <button type="submit" class="botao botao-destaque">Entrar</button>
+        <p class="rodape-form">Ainda não tem conta? <a href="#cadastro">Criar conta</a></p>
+      </form>
+    </section>
+
+    <!-- ================= TELA 2b: CADASTRO ================= -->
+    <section class="tela tela-auth" data-tela="cadastro">
+      <header class="topo"><a href="#inicio" class="voltar" aria-label="Voltar">‹</a><h2>Criar conta</h2></header>
+      <form id="form-cadastro" class="formulario" novalidate>
+        <label>Nome completo
+          <input type="text" name="nome" autocomplete="name" required maxlength="120">
+        </label>
+        <label>E-mail
+          <input type="email" name="email" autocomplete="email" required>
+        </label>
+        <label>Telefone
+          <input type="tel" name="telefone" autocomplete="tel" placeholder="(11) 99999-9999" required maxlength="20">
+        </label>
+        <label>Senha (mínimo 8 caracteres)
+          <input type="password" name="senha" autocomplete="new-password" required minlength="8">
+        </label>
+        <p class="erro" role="alert"></p>
+        <button type="submit" class="botao botao-destaque">Criar conta</button>
+        <p class="rodape-form">Já tem conta? <a href="#login">Entrar</a></p>
+      </form>
+    </section>
+
+    <!-- ================= TELA 3: MAPA ================= -->
+    <section class="tela tela-mapa" data-tela="mapa" data-protegida>
+      <header class="topo topo-marca"><h2>Estações</h2><span id="saudacao" class="saudacao"></span></header>
+      <div id="faixa-aluguel" class="faixa-aluguel" hidden>
+        <span>Aluguel em andamento</span><a href="#aluguel">Ver</a>
+      </div>
+      <div id="mapa" class="mapa" role="region" aria-label="Mapa das estações"></div>
+      <div class="lista-estacoes">
+        <h3>Estações próximas</h3>
+        <ul id="lista-estacoes"></ul>
+      </div>
+    </section>
+
+    <!-- ================= TELA 4: ESTAÇÃO ================= -->
+    <section class="tela" data-tela="estacao" data-protegida>
+      <header class="topo"><a href="#mapa" class="voltar" aria-label="Voltar">‹</a><h2 id="estacao-nome">Estação</h2></header>
+      <div class="conteudo">
+        <p id="estacao-endereco" class="texto-secundario"></p>
+        <div class="resumo-numeros">
+          <div><strong id="estacao-livres">0</strong><span>bikes livres</span></div>
+          <div><strong id="estacao-vagas">0</strong><span>vagas livres</span></div>
+        </div>
+        <h3>Bikes disponíveis</h3>
+        <ul id="lista-bikes" class="lista-cartoes"></ul>
+      </div>
+    </section>
+
+    <!-- ================= TELA 5: CONFIRMAR ALUGUEL ================= -->
+    <section class="tela" data-tela="confirmar" data-protegida>
+      <header class="topo"><a href="#mapa" class="voltar" aria-label="Voltar">‹</a><h2>Confirmar aluguel</h2></header>
+      <form id="form-confirmar" class="formulario" novalidate>
+        <label>Código da bike
+          <input type="text" name="codigo" placeholder="Ex.: OB-101" required maxlength="10" autocapitalize="characters">
+        </label>
+        <p class="dica">O código fica escrito no quadro da bike.</p>
+        <div class="cartao cartao-precos">
+          <h3>Preços</h3>
+          <p>Bike comum: <strong>R$ 0,25/min</strong></p>
+          <p>Bike elétrica: <strong>R$ 0,50/min</strong></p>
+          <p class="texto-secundario">Valor mínimo por aluguel: R$ 2,00</p>
+        </div>
+        <p class="erro" role="alert"></p>
+        <button type="submit" class="botao botao-destaque">Desbloquear e começar</button>
+      </form>
+    </section>
+
+    <!-- ================= TELA 6: ALUGUEL EM ANDAMENTO ================= -->
+    <section class="tela" data-tela="aluguel" data-protegida>
+      <header class="topo topo-marca"><h2>Meu aluguel</h2></header>
+      <div id="aluguel-vazio" class="conteudo vazio" hidden>
+        <p>Você não tem nenhum aluguel em andamento.</p>
+        <a href="#mapa" class="botao botao-destaque">Encontrar uma bike</a>
+      </div>
+      <div id="aluguel-ativo" class="conteudo" hidden>
+        <div class="cronometro-caixa">
+          <span class="rotulo">Tempo de uso</span>
+          <strong id="cronometro" class="cronometro">00:00:00</strong>
+          <span class="rotulo">Valor até agora</span>
+          <strong id="valor-parcial" class="valor-parcial">R$ 2,00</strong>
+        </div>
+        <div class="cartao">
+          <p>Bike <strong id="aluguel-bike"></strong> <span id="aluguel-tipo" class="etiqueta"></span></p>
+          <p class="texto-secundario">Retirada em <span id="aluguel-retirada"></span></p>
+        </div>
+        <a href="#devolucao" class="botao botao-destaque">Devolver bike</a>
+        <details class="reportar">
+          <summary>Reportar problema na bike</summary>
+          <form id="form-problema" class="formulario" novalidate>
+            <label>O que aconteceu?
+              <textarea name="descricao" rows="3" required minlength="3" maxlength="500" placeholder="Ex.: freio fraco, pneu murcho"></textarea>
+            </label>
+            <p class="erro" role="alert"></p>
+            <button type="submit" class="botao botao-contorno">Enviar</button>
+          </form>
+        </details>
+      </div>
+    </section>
+
+    <!-- ================= TELA 7: DEVOLUÇÃO ================= -->
+    <section class="tela" data-tela="devolucao" data-protegida>
+      <header class="topo"><a href="#aluguel" class="voltar" aria-label="Voltar">‹</a><h2>Devolver bike</h2></header>
+      <div class="conteudo">
+        <p class="texto-secundario">Escolha a estação onde você vai deixar a bike.</p>
+        <ul id="lista-devolucao" class="lista-opcoes"></ul>
+        <p class="erro" role="alert"></p>
+        <button type="button" id="botao-ir-pagamento" class="botao botao-destaque" disabled>Continuar para pagamento</button>
+      </div>
+    </section>
+
+    <!-- ================= TELA 8: PAGAMENTO ================= -->
+    <section class="tela" data-tela="pagamento" data-protegida>
+      <header class="topo"><a href="#devolucao" class="voltar" aria-label="Voltar">‹</a><h2>Pagamento</h2></header>
+      <form id="form-pagamento" class="conteudo" novalidate>
+        <div class="cartao">
+          <p>Devolução em <strong id="pagamento-estacao"></strong></p>
+          <p>Tempo: <strong id="pagamento-tempo"></strong></p>
+          <p class="valor-estimado">Total estimado: <strong id="pagamento-valor"></strong></p>
+          <p class="texto-secundario">O valor final é calculado no momento da confirmação.</p>
+        </div>
+        <fieldset class="formas-pagamento">
+          <legend>Forma de pagamento</legend>
+          <label class="opcao"><input type="radio" name="forma" value="pix" checked> <span>Pix</span></label>
+          <label class="opcao"><input type="radio" name="forma" value="cartao"> <span>Cartão de crédito</span></label>
+        </fieldset>
+        <p class="aviso-simulado">Pagamento simulado para fins acadêmicos. Nenhuma cobrança real é feita.</p>
+        <p class="erro" role="alert"></p>
+        <button type="submit" class="botao botao-destaque">Pagar e encerrar</button>
+      </form>
+    </section>
+
+    <!-- ================= TELA 9: RECIBO ================= -->
+    <section class="tela" data-tela="recibo" data-protegida>
+      <header class="topo topo-marca"><h2>Recibo</h2></header>
+      <div class="conteudo">
+        <div class="recibo-ok" aria-hidden="true">✓</div>
+        <p class="recibo-titulo">Aluguel encerrado!</p>
+        <dl id="recibo-detalhes" class="recibo"></dl>
+        <a href="#mapa" class="botao botao-destaque">Voltar ao mapa</a>
+      </div>
+    </section>
+
+    <!-- ================= TELA 10: HISTÓRICO ================= -->
+    <section class="tela" data-tela="historico" data-protegida>
+      <header class="topo topo-marca"><h2>Histórico</h2></header>
+      <div class="conteudo">
+        <p id="historico-resumo" class="texto-secundario"></p>
+        <ul id="lista-historico" class="lista-cartoes"></ul>
+      </div>
+    </section>
+
+    <!-- ================= TELA 11: PERFIL ================= -->
+    <section class="tela" data-tela="perfil" data-protegida>
+      <header class="topo topo-marca"><h2>Perfil</h2></header>
+      <form id="form-perfil" class="formulario" novalidate>
+        <label>E-mail
+          <input type="email" name="email" disabled>
+        </label>
+        <label>Nome completo
+          <input type="text" name="nome" required maxlength="120">
+        </label>
+        <label>Telefone
+          <input type="tel" name="telefone" required maxlength="20">
+        </label>
+        <p class="erro" role="alert"></p>
+        <button type="submit" class="botao botao-destaque">Salvar alterações</button>
+        <button type="button" id="botao-sair" class="botao botao-contorno">Sair da conta</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- Barra de navegação inferior (só aparece logado) -->
+  <nav id="navegacao" class="navegacao" aria-label="Navegação principal" hidden>
+    <a href="#mapa" class="nav-marca so-desktop" aria-label="OrbeBike — início"><img src="/icons/icon-192.png" alt="" width="36" height="36"><span>OrbeBike</span></a>
+    <a href="#mapa" data-aba="mapa">
+      <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>Mapa</a>
+    <a href="#aluguel" data-aba="aluguel">
+      <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9l3 7M13 6h3"/></svg>Aluguel</a>
+    <a href="#historico" data-aba="historico">
+      <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Histórico</a>
+    <a href="#perfil" data-aba="perfil">
+      <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Perfil</a>
+  </nav>
+
+  <!-- Mensagens rápidas -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Bibliotecas (locais) -->
+  <script src="/vendor/maplibre/maplibre-gl-csp.js"></script>
+  <script src="/vendor/supabase.js"></script>
+  <!-- Código do app -->
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

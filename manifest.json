@@ -1,0 +1,19 @@
+{
+  "name": "OrbeBike — Aluguel de bikes",
+  "short_name": "OrbeBike",
+  "description": "Alugue uma bike pelo celular, pedale e pague só pelos minutos que usar.",
+  "lang": "pt-BR",
+  "id": "/",
+  "start_url": "/#mapa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#16A34A",
+  "theme_color": "#16A34A",
+  "categories": ["travel", "navigation", "lifestyle"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
