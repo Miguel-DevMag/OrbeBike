@@ -6,6 +6,7 @@
 import { db } from "./supabase.js";
 import { $, avisar, traduzirErro, carregando } from "./util.js";
 import { estado, irPara } from "./app.js";
+import { telaAdmin } from "./admin.js";
 
 const emailValido = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
 const somenteDigitos = (texto) => texto.replace(/\D/g, "");
@@ -98,9 +99,9 @@ export function iniciarAuth() {
 
 // Busca o perfil do usuário logado (usado no Perfil e na saudação do mapa)
 export async function buscarPerfil() {
-  const { data, error } = await db.from("perfis").select("nome, telefone").eq("id", estado.sessao.user.id).maybeSingle();
+  const { data, error } = await db.from("perfis").select("nome, telefone, admin").eq("id", estado.sessao.user.id).maybeSingle();
   if (error) throw error;
-  return data || { nome: "", telefone: "" };
+  return data || { nome: "", telefone: "", admin: false };
 }
 
 export async function telaPerfil() {
@@ -111,7 +112,10 @@ export async function telaPerfil() {
     const perfil = await buscarPerfil();
     form.nome.value = perfil.nome;
     form.telefone.value = perfil.telefone;
+    // Seção Administração só para admin (o banco também confere em cada ação)
+    await telaAdmin(perfil.admin === true);
   } catch (erro) {
     $(".erro", form).textContent = traduzirErro(erro);
+    await telaAdmin(false);
   }
 }

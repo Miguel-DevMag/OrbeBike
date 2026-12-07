@@ -236,6 +236,14 @@
         <button type="submit" class="botao botao-destaque">Salvar alterações</button>
         <button type="button" id="botao-sair" class="botao botao-contorno">Sair da conta</button>
       </form>
+
+      <!-- Administração: só aparece para admin (as regras ficam no banco) -->
+      <div id="painel-admin" class="painel-admin" hidden>
+        <h3>Administração</h3>
+        <p class="texto-secundario">Bikes em manutenção e problemas reportados pelos usuários.</p>
+        <ul id="lista-manutencao" class="lista-cartoes"></ul>
+        <p class="erro" role="alert"></p>
+      </div>
     </section>
   </main>
 

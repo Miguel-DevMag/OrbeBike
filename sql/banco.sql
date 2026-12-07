@@ -242,3 +242,98 @@ from (values
  ('OB-701','comum',null,'Estação da Luz'), ('OB-702','eletrica',90,'Estação da Luz')
 ) as v(codigo, tipo, bateria, estacao)
 join public.estacoes e on e.nome = v.estacao;
+
+-- =========================================================
+-- ADMINISTRAÇÃO: liberar bikes em manutenção (migração aplicada em 06/12/2026)
+-- =========================================================
+
+-- Campo admin no perfil (padrão: falso)
+alter table public.perfis add column admin boolean not null default false;
+
+-- O usuário só pode alterar nome e telefone do próprio perfil.
+-- Sem permissão de UPDATE na coluna "admin", nem uma chamada manual à API consegue mudá-la.
+revoke update on public.perfis from authenticated;
+grant update (nome, telefone) on public.perfis to authenticated;
+
+-- Registro da liberação: quando e por quem o problema foi resolvido
+alter table public.problemas
+  add column resolvido_em timestamptz,
+  add column resolvido_por uuid references auth.users(id) on delete set null;
+create index problemas_resolvido_por_idx on public.problemas(resolvido_por);
+
+-- Confere no banco se quem chama é admin (identidade do token: auth.uid())
+create function privado.eh_admin()
+returns boolean language sql stable security definer set search_path = '' as $$
+  select coalesce((select p.admin from public.perfis p where p.id = auth.uid()), false);
+$$;
+revoke execute on function privado.eh_admin() from public, anon, authenticated;
+
+-- Lista bikes em manutenção com os problemas ainda não resolvidos (somente admin)
+create function privado.listar_manutencao()
+returns table (codigo text, tipo text, estacao text, problemas jsonb)
+language plpgsql stable security definer set search_path = '' as $$
+#variable_conflict use_column
+begin
+  if auth.uid() is null then raise exception 'Faça login.'; end if;
+  if not privado.eh_admin() then raise exception 'Apenas administradores podem ver as bikes em manutenção.'; end if;
+  return query
+    select b.codigo, b.tipo, e.nome,
+      coalesce((select jsonb_agg(jsonb_build_object('descricao', pr.descricao, 'criado_em', pr.criado_em) order by pr.criado_em)
+                from public.problemas pr where pr.bike_id = b.id and pr.resolvido_em is null), '[]'::jsonb)
+    from public.bikes b
+    left join public.estacoes e on e.id = b.estacao_id
+    where b.status = 'manutencao'
+    order by b.codigo;
+end; $$;
+
+-- RN08: libera uma bike em manutenção (somente admin)
+create function privado.liberar_bike(p_codigo text)
+returns table (codigo text, status text, estacao text, problemas_resolvidos int)
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+declare
+  v_uid uuid := auth.uid();
+  v_bike public.bikes;
+  v_resolvidos int;
+begin
+  if v_uid is null then raise exception 'Faça login.'; end if;
+  if not privado.eh_admin() then raise exception 'Apenas administradores podem liberar bikes.'; end if;
+
+  select * into v_bike from public.bikes b where b.codigo = upper(trim(p_codigo)) for update;
+  if not found then raise exception 'Bike não encontrada.'; end if;
+  if v_bike.status <> 'manutencao' then raise exception 'Esta bike não está em manutenção.'; end if;
+  if v_bike.estacao_id is null then raise exception 'Esta bike não está em nenhuma estação.'; end if;
+
+  update public.bikes set status = 'livre' where id = v_bike.id;
+  update public.problemas set resolvido_em = now(), resolvido_por = v_uid
+    where bike_id = v_bike.id and resolvido_em is null;
+  get diagnostics v_resolvidos = row_count;
+
+  return query
+    select v_bike.codigo, 'livre'::text, (select e.nome from public.estacoes e where e.id = v_bike.estacao_id), v_resolvidos;
+end; $$;
+
+revoke execute on function privado.listar_manutencao() from public, anon;
+revoke execute on function privado.liberar_bike(text) from public, anon;
+grant execute on function privado.listar_manutencao() to authenticated;
+grant execute on function privado.liberar_bike(text) to authenticated;
+
+-- Portas de entrada na API (SECURITY INVOKER)
+create function public.listar_manutencao()
+returns table (codigo text, tipo text, estacao text, problemas jsonb)
+language sql security invoker set search_path = '' as $$
+  select * from privado.listar_manutencao();
+$$;
+create function public.liberar_bike(p_codigo text)
+returns table (codigo text, status text, estacao text, problemas_resolvidos int)
+language sql security invoker set search_path = '' as $$
+  select * from privado.liberar_bike(p_codigo);
+$$;
+revoke execute on function public.listar_manutencao() from public, anon;
+revoke execute on function public.liberar_bike(text) from public, anon;
+grant execute on function public.listar_manutencao() to authenticated;
+grant execute on function public.liberar_bike(text) to authenticated;
+
+-- Promoção de uma conta a admin: feita SOMENTE pelo dono do projeto, no SQL Editor.
+-- NÃO é executada por este arquivo. Troque o placeholder pelo UID da sua conta:
+--   update public.perfis set admin = true where id = 'COLE_AQUI_O_UID_DA_SUA_CONTA';

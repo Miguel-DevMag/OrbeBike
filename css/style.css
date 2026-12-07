@@ -146,6 +146,12 @@ a.item-cartao { text-decoration: none; color: inherit; }
   background: #E5E7EB; color: #6B7280; border-color: #E5E7EB; cursor: not-allowed; pointer-events: none;
 }
 
+/* Administração (Perfil, somente admin) */
+.painel-admin { padding: 0 1rem 1rem; }
+.painel-admin h3 { margin-top: 1.5rem; }
+.item-manutencao { align-items: flex-start; }
+.lista-problemas { margin: .4rem 0 0; padding-left: 1.1rem; font-size: .88rem; color: var(--texto-2); }
+
 .resumo-numeros { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
 .resumo-numeros div { background: var(--branco); border-radius: var(--raio); padding: .9rem; text-align: center; box-shadow: var(--sombra); }
 .resumo-numeros strong { display: block; font: 700 1.75rem "Poppins", sans-serif; color: var(--verde-escuro); }
@@ -283,6 +289,7 @@ a.item-cartao { text-decoration: none; color: inherit; }
   .saudacao { color: var(--texto-2); font-size: 1rem; }
   .conteudo { padding: 0 2.5rem 1rem; max-width: 1200px; }
   .formulario { padding: 0 2.5rem 1rem; max-width: 560px; }
+  .painel-admin { padding: 0 2.5rem 1rem; max-width: 760px; }
   .toast { bottom: 28px; }
   .botao { width: auto; min-width: 220px; padding: .75rem 1.75rem; }
 

@@ -31,7 +31,8 @@ orbebike/
 │   ├── util.js       # funções de apoio (moeda, tempo, avisos)
 │   ├── auth.js       # cadastro, login, perfil, sair
 │   ├── mapa.js       # mapa, estações e bikes
-│   └── aluguel.js    # alugar, cronômetro, devolver, pagar, histórico
+│   ├── aluguel.js    # alugar, cronômetro, devolver, pagar, histórico
+│   └── admin.js      # administração: liberar bikes em manutenção
 ├── sql/banco.sql     # tabelas, regras e dados do banco (documentação)
 ├── icons/            # ícones do app
 └── vendor/           # bibliotecas e fontes locais
@@ -108,12 +109,60 @@ Assim o app abre e funciona (login, mapa, aluguel), mas **não instala, não abr
 ## Segurança
 
 - **RLS ativo em todas as tabelas:** cada usuário só vê os próprios aluguéis, perfil e problemas.
-- **Sem escrita direta:** bikes, estações e aluguéis só mudam pelas funções `iniciar_aluguel`, `finalizar_aluguel` e `reportar_problema`, que conferem as regras no banco.
+- **Sem escrita direta:** bikes, estações e aluguéis só mudam pelas funções `iniciar_aluguel`, `finalizar_aluguel`, `reportar_problema` e `liberar_bike`, que conferem as regras no banco.
+- **Perfil:** o usuário só pode alterar `nome` e `telefone`; o campo `admin` não pode ser alterado pelo app nem pela API.
 - **Lógica no schema `privado`:** fica fora da API pública.
 - **Só a chave pública no app:** a chave secreta do Supabase nunca é usada no navegador.
 - **Cabeçalhos de segurança na Vercel:** CSP, HSTS, nosniff.
 - **Dados do banco exibidos com `textContent`:** isso impede ataques de XSS.
 - **Service Worker:** nunca guarda em cache as respostas do Supabase.
+
+## Administração (liberar bikes em manutenção)
+
+Quando um usuário reporta um problema, a bike vai para **manutenção** ao ser devolvida (RN07) e some do mapa. Quem é **administrador** vê, no **Perfil**, a seção **Administração**: a lista de bikes em manutenção com os problemas reportados e um botão **Liberar**.
+
+### Como funciona a segurança
+
+| Proteção | Onde fica |
+| --- | --- |
+| Campo `admin` no perfil (padrão `false`) | Tabela `perfis` |
+| Usuário só tem permissão de alterar `nome` e `telefone`: uma tentativa de mudar `admin` pela API dá `permission denied` | Permissão por coluna no banco |
+| Cadastro com `admin: true` nos dados enviados é ignorado (o perfil nasce com `admin = false`) | Gatilho `privado.criar_perfil` |
+| `listar_manutencao` e `liberar_bike` conferem no banco se `auth.uid()` (o usuário do token) é admin; senão, recusam | Funções em `privado`, chamadas pela API |
+| Visitante sem login não pode chamar as funções | Permissões (`anon` sem `EXECUTE`) |
+| A liberação registra `resolvido_em` e `resolvido_por` nos problemas da bike | Tabela `problemas` |
+
+Esconder a seção na tela é só conforto visual: **quem decide é o banco**.
+
+### Tornar a sua conta administradora (uma vez, no Supabase)
+
+A promoção é feita **só no banco**, pelo dono do projeto. Não existe botão no app para isso.
+
+1. Descubra o ID (UID) da sua conta: painel do Supabase → projeto **orbebike** → **Authentication → Users** → procure o seu e-mail → copie o **UID**. Ou, no **SQL Editor**:
+
+   ```sql
+   select id, email from auth.users where email = 'SEU_EMAIL_AQUI';
+   ```
+
+2. Confira que o e-mail é mesmo o seu e rode, no **SQL Editor**, trocando o placeholder pelo UID:
+
+   ```sql
+   update public.perfis set admin = true
+   where id = 'COLE_AQUI_O_UID_DA_SUA_CONTA';
+
+   -- conferência: deve aparecer só a sua conta
+   select id, nome, admin from public.perfis where admin;
+   ```
+
+3. No app, saia e entre de novo (ou recarregue) e abra **Perfil**: a seção **Administração** aparece.
+
+Para remover o acesso: `update public.perfis set admin = false where id = '...';`
+
+### Como usar
+
+1. **Perfil → Administração**: aparecem as bikes em manutenção, a estação onde estão e os problemas reportados.
+2. Clique em **Liberar** na bike consertada. Ela volta a **livre** na mesma estação, os problemas ficam registrados como resolvidos e a lista é atualizada.
+3. Se algo der errado (ex.: a bike já foi liberada), a mensagem aparece em vermelho abaixo da lista.
 
 ## Regras de negócio
 
@@ -126,6 +175,7 @@ Assim o app abre e funciona (login, mapa, aluguel), mas **não instala, não abr
 | RN05 | Devolução só em estação com vaga |
 | RN06 | Ao devolver, a bike volta a "livre" na nova estação |
 | RN07 | Bike com problema reportado vai para "manutenção" |
+| RN08 | Só um administrador pode liberar uma bike em manutenção; a liberação marca os problemas da bike como resolvidos (quando e por quem) |
 
 ## Bikes para testar
 

@@ -8,7 +8,7 @@
 //    cache, sempre direto da internet (segurança).
 // Ao mudar qualquer arquivo do app, aumente a VERSAO.
 // =========================================================
-const VERSAO = "orbebike-v5";
+const VERSAO = "orbebike-v6";
 const CACHE_MAPA = "orbebike-mapa-v2";
 
 const ARQUIVOS_DO_APP = [
@@ -22,6 +22,7 @@ const ARQUIVOS_DO_APP = [
   "/js/auth.js",
   "/js/mapa.js",
   "/js/aluguel.js",
+  "/js/admin.js",
   "/vendor/supabase.js",
   "/vendor/maplibre/maplibre-gl-csp.js",
   "/vendor/maplibre/maplibre-gl-csp-worker.js",
