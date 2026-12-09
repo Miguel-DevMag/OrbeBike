@@ -76,7 +76,11 @@ async function iniciar() {
 
   const { data } = await db.auth.getSession();
   estado.sessao = data.session;
-  if (estado.sessao) await buscarAluguelAtivo();
+  // Sem internet, não espera o banco (a biblioteca tenta por ~7 s) e abre com o que estiver salvo.
+  // Se a consulta falhar mesmo assim, o app abre do mesmo jeito.
+  if (estado.sessao && navigator.onLine) {
+    await buscarAluguelAtivo().catch((e) => console.warn("Aluguel ativo indisponível:", e?.message || e));
+  }
 
   db.auth.onAuthStateChange(async (evento, sessao) => {
     const estavaLogado = Boolean(estado.sessao);
@@ -85,7 +89,7 @@ async function iniciar() {
       estado.aluguelAtivo = null;
       irPara("inicio");
     } else if (evento === "SIGNED_IN" && !estavaLogado) {
-      await buscarAluguelAtivo();
+      await buscarAluguelAtivo().catch((e) => console.warn("Aluguel ativo indisponível:", e?.message || e));
       irPara("mapa");
     }
   });
